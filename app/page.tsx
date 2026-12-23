@@ -11,6 +11,7 @@ import {getCurrentUser,type CurrentUser,} from "@/services/profile.service";
 import {searchRestaurants,type Restaurant,} from "@/services/restaurant.service";
 import PersonalizedDishes from "@/components/home/PersonalizedDishes";
 import GeniePromoSection from "@/components/home/GeniePromoSection";
+import Footer from "@/components/home/Footer";
 
 export default function HomePage() {
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -122,6 +123,7 @@ export default function HomePage() {
         />
         <GeniePromoSection />
       </div>
+      <Footer />
     </main>
   );
 }

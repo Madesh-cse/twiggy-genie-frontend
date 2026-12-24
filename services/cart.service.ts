@@ -40,6 +40,18 @@ interface CartApiResponse {
   data: Cart;
 }
 
+export const CART_UPDATED_EVENT = "twiggy:cart-updated";
+
+const notifyCartUpdated = (cart: Cart) => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(CART_UPDATED_EVENT, {
+        detail: cart,
+      })
+    );
+  }
+};
+
 export const getCart = async (): Promise<Cart> => {
   const { data } = await api.get<CartApiResponse>("/api/v1/cart");
   return data.data;
@@ -47,21 +59,25 @@ export const getCart = async (): Promise<Cart> => {
 
 export const addCartItem = async (dishId: string,quantity = 1): Promise<Cart> => {
   const { data } = await api.post<CartApiResponse>("/api/v1/cart/items", {dishId,quantity, });
+  notifyCartUpdated(data.data);
   return data.data;
 };
 
 export const updateCartItem = async (dishId: string,quantity: number): Promise<Cart> => {
   const { data } = await api.patch<CartApiResponse>(`/api/v1/cart/items/${dishId}`,{ quantity } );
+  notifyCartUpdated(data.data);
   return data.data;
 };
 
 export const removeCartItem = async (dishId: string): Promise<Cart> => {
   const { data } = await api.delete<CartApiResponse>(`/api/v1/cart/items/${dishId}`);
+  notifyCartUpdated(data.data);
   return data.data;
 };
 
 export const clearCart = async (): Promise<Cart> => {
   const { data } = await api.delete<CartApiResponse>("/api/v1/cart");
+    notifyCartUpdated(data.data);
   return data.data;
 };
 

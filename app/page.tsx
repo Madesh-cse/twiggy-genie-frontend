@@ -11,6 +11,7 @@ import {getCurrentUser,type CurrentUser,} from "@/services/profile.service";
 import {searchRestaurants,type Restaurant,} from "@/services/restaurant.service";
 import PersonalizedDishes from "@/components/home/PersonalizedDishes";
 import GeniePromoSection from "@/components/home/GeniePromoSection";
+import ContextualRecommendations from "@/components/home/ContextualRecommendations";
 import Footer from "@/components/home/Footer";
 
 export default function HomePage() {
@@ -107,16 +108,15 @@ export default function HomePage() {
           selectedCuisine={selectedCuisine}
           onSelectCuisine={setSelectedCuisine}
         />
-
         <RestaurantSection
           restaurants={filteredRestaurants}
           loading={false}
         />
-
         <TrendingDishes
           restaurants={restaurants}
           profile={user.profile}
         />
+        <ContextualRecommendations />
         <PersonalizedDishes
           restaurants={restaurants}
           profile={user.profile}

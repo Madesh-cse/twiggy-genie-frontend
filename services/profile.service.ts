@@ -27,3 +27,9 @@ export const getCurrentUser = async (): Promise<CurrentUser> => {
   const { data } = await api.get<ProfileApiResponse>("/api/v1/auth/me" );
   return data.data;
 };
+
+
+export const updateUserProfile = async (input: { name: string;profile: UserProfile;}): Promise<CurrentUser> => {
+  const { data } = await api.patch<ProfileApiResponse>("/api/v1/auth/profile",input);
+  return data.data;
+};

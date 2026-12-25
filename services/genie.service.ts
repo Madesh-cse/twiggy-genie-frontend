@@ -30,7 +30,12 @@ export type ChatStreamEvent = | { type: "text_delta"; delta: string }  | { type:
       type: "message_complete";
       conversationId?: string;
       reply?: string;
-    };
+    }
+  |{
+    type: "order_placed";
+    orderId: string;
+    status: string;
+  }
 
 export interface StreamCallbacks {
   onEvent: (event: ChatStreamEvent) => void;

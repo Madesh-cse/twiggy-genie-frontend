@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -29,14 +28,17 @@ import {
   Volume2,
 } from "lucide-react";
 
-/* =====================================================
-   TYPES
-===================================================== */
 
 export interface Message {
   id: number;
   role: "user" | "assistant";
   content: string;
+}
+
+export interface OrderTracking {
+  orderId: string;
+  status: string;
+  updatedAt?: string;
 }
 
 interface Card {
@@ -56,21 +58,13 @@ type Block =
       cards: Card[];
     };
 
-/* =====================================================
-   CONSTANTS
-===================================================== */
 
-const IMAGE =
-  /^\s*!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+[^)]*)?\)\s*$/;
-
+const IMAGE =/^\s*!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+[^)]*)?\)\s*$/;
 const HEADING = /^#{1,3}\s+(.+)$/;
 const LIST = /^\s*[-*•]\s+/;
+const ACTION ="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-900";
 
-const ACTION =
-  "flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-900";
-
-const ARROW =
-  "flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700";
+const ARROW ="flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700";
 
 const safeImageUrl = (value: string): boolean => {
   try {
@@ -543,6 +537,147 @@ function CardGroup({
 }
 
 /* =====================================================
+   LIVE ORDER TRACKING
+===================================================== */
+
+const ORDER_STEPS = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+] as const;
+
+const ORDER_STEP_LABELS: Record<string, string> = {
+  PLACED: "Order placed",
+  ACCEPTED: "Restaurant accepted",
+  PREPARING: "Preparing your food",
+  OUT_FOR_DELIVERY: "Out for delivery",
+  DELIVERED: "Delivered",
+  CANCELLED: "Order cancelled",
+};
+
+function formatOrderStatus(status: string): string {
+  return ORDER_STEP_LABELS[status.toUpperCase()] ?? status.replaceAll("_", " ");
+}
+
+function OrderTrackingCard({ tracking }: { tracking: OrderTracking }) {
+  const status = tracking.status.toUpperCase();
+  const isCancelled = status === "CANCELLED";
+  const currentStep = ORDER_STEPS.indexOf(
+    status as (typeof ORDER_STEPS)[number],
+  );
+  const isDelivered = status === "DELIVERED";
+
+  return (
+    <section
+      aria-live="polite"
+      aria-label="Live order tracking"
+      className="mt-5 overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 px-4 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-orange-600 shadow-sm">
+            <ShoppingBag size={19} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-stone-900">Your order</p>
+            <p className="truncate text-xs text-stone-500">
+              #{tracking.orderId.slice(-8).toUpperCase()}
+            </p>
+          </div>
+        </div>
+
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+            isCancelled
+              ? "bg-red-100 text-red-700"
+              : isDelivered
+                ? "bg-green-100 text-green-700"
+                : "bg-orange-100 text-orange-800"
+          }`}
+        >
+          {!isCancelled && !isDelivered && (
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+          )}
+          {formatOrderStatus(status)}
+        </span>
+      </div>
+
+      <div className="p-4">
+        {isCancelled ? (
+          <div className="flex items-start gap-3 rounded-xl bg-red-50 p-3 text-red-800">
+            <TriangleAlert size={18} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">This order was cancelled</p>
+              <p className="mt-1 text-xs text-red-700">
+                Live tracking has ended for this order.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ol className="space-y-3">
+            {ORDER_STEPS.map((step, index) => {
+              const completed =
+                currentStep >= 0
+                  ? index <= currentStep
+                  : false;
+              const active = index === currentStep;
+
+              return (
+                <li key={step} className="flex items-center gap-3">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                      completed
+                        ? "border-green-600 bg-green-600 text-white"
+                        : "border-stone-200 bg-stone-50 text-stone-400"
+                    }`}
+                  >
+                    {completed ? (
+                      <Check size={14} />
+                    ) : (
+                      <span className="text-[11px] font-semibold">
+                        {index + 1}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`text-sm ${
+                      active
+                        ? "font-bold text-orange-800"
+                        : completed
+                          ? "font-medium text-stone-800"
+                          : "text-stone-400"
+                    }`}
+                  >
+                    {ORDER_STEP_LABELS[step]}
+                  </span>
+                  {active && (
+                    <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-orange-600">
+                      Current
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {tracking.updatedAt && (
+          <p className="mt-4 border-t border-stone-100 pt-3 text-[11px] text-stone-500">
+            Last updated{" "}
+            {new Date(tracking.updatedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* =====================================================
    ASSISTANT REPLY
 ===================================================== */
 
@@ -667,8 +802,10 @@ const getSpeechText = (content: string) =>
 
 export default function ChatMessage({
   message,
+  orderTracking,
 }: {
   message: Message;
+  orderTracking?: OrderTracking | null;
 }) {
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -779,6 +916,10 @@ export default function ChatMessage({
       </div>
 
       <AssistantReply content={message.content} />
+
+      {orderTracking && (
+        <OrderTrackingCard tracking={orderTracking} />
+      )}
 
       {/* Actions */}
       <div className="mt-4 flex items-center gap-2">

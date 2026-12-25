@@ -1,6 +1,4 @@
-
 "use client";
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -16,18 +14,13 @@ import {
   Utensils,
   ClipboardCheck,
 } from "lucide-react";
-
-import ChatMessage, { type Message } from "./ChatMessage";
+import ChatMessage, { type Message, type OrderTracking } from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import LiveCartPanel from "./LiveCartPanel";
 import ConversationSidebar from "./ConversationSidebar";
-
-import {
-  streamChatMessage,
-  type ChatStreamEvent,
-} from "../../services/genie.service";
-
+import {  streamChatMessage, type ChatStreamEvent,} from "../../services/genie.service";
 import { getConversationDetails } from "../../services/conversation.service";
+import {subscribeToOrderEvents, type OrderSnapshot, type OrderStatusEvent,} from "../../services/order-events.service";
 
 const STARTERS = [
   {
@@ -48,11 +41,8 @@ const STARTERS = [
   },
 ];
 
-const FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2";
-
+const FOCUS ="outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2";
 const ICON_BUTTON = `flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition-colors hover:bg-stone-100 disabled:opacity-40 ${FOCUS}`;
-
 type ToolStatus = "running" | "completed" | "failed";
 
 interface ToolTrace {
@@ -76,11 +66,7 @@ function getToolLabel(toolName: string) {
   return TOOL_LABELS[toolName] ?? toolName.replaceAll("_", " ");
 }
 
-function settleTool(
-  tools: ToolTrace[],
-  toolName: string,
-  status: ToolStatus,
-) {
+function settleTool( tools: ToolTrace[], toolName: string, status: ToolStatus,) {
   const index = tools.findLastIndex(
     (tool) =>
       tool.toolName === toolName &&
@@ -107,23 +93,10 @@ function getActivityIcon(toolName: string) {
   return ClipboardCheck;
 }
 
-function ToolActivity({
-  tools,
-}: {
-  tools: ToolTrace[];
-}) {
-  const activeTool = [...tools]
-    .reverse()
-    .find((tool) => tool.status === "running");
-
-  const completedCount = tools.filter(
-    (tool) => tool.status === "completed",
-  ).length;
-
-  const failedCount = tools.filter(
-    (tool) => tool.status === "failed",
-  ).length;
-
+function ToolActivity({ tools,}: {tools: ToolTrace[];}) {
+  const activeTool = [...tools].reverse().find((tool) => tool.status === "running");
+  const completedCount = tools.filter((tool) => tool.status === "completed",).length;
+  const failedCount = tools.filter((tool) => tool.status === "failed",).length;
   const currentTitle = activeTool
     ? getToolLabel(activeTool.toolName)
     : tools.length > 0
@@ -303,6 +276,12 @@ function ToolActivity({
   );
 }
 
+function isTerminalOrderStatus(status: string): boolean {
+  return ["DELIVERED", "CANCELLED"].includes(
+    status.toUpperCase(),
+  );
+}
+
 export default function GenieChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -310,8 +289,7 @@ export default function GenieChat() {
   const [cartOpen, setCartOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const [conversationId, setConversationId] =
-    useState<string>();
+  const [conversationId, setConversationId] = useState<string>();
 
   const [historyKey, setHistoryKey] = useState(0);
   const [cartKey, setCartKey] = useState(0);
@@ -322,16 +300,16 @@ export default function GenieChat() {
   const [error, setError] = useState("");
   const [toolTraces, setToolTraces] = useState<ToolTrace[]>([]);
 
+  // Live order tracking
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [orderSnapshot, setOrderSnapshot] = useState<OrderSnapshot | null>(null);
+  const [orderTrackingMessageId, setOrderTrackingMessageId] = useState<number | null>(null);
+
   const endRef = useRef<HTMLDivElement>(null);
   const toolIdRef = useRef(0);
-
   const isBusy = isLoading || isOpening;
-
   useEffect(() => {
-    const prompt = new URLSearchParams(
-      window.location.search,
-    ).get("prompt");
-
+    const prompt = new URLSearchParams(window.location.search,  ).get("prompt");
     if (prompt) setInput(prompt);
   }, []);
 
@@ -343,6 +321,52 @@ export default function GenieChat() {
       });
     }
   }, [messages, isLoading, toolTraces]);
+
+  // Keep one authenticated SSE subscription for the active order.
+  useEffect(() => {
+    if (!activeOrderId) return;
+
+    const controller = new AbortController();
+
+    const handleSnapshot = (order: OrderSnapshot) => {
+      setOrderSnapshot(order);
+
+      if (isTerminalOrderStatus(order.status)) {
+        setActiveOrderId(null);
+      }
+   };
+
+    const handleStatusUpdate = (event: OrderStatusEvent) => {
+      setOrderSnapshot({
+        _id: event.orderId,
+        status: event.status,
+        statusUpdatedAt: event.updatedAt,
+      });
+      if(isTerminalOrderStatus(event.status)){
+        setActiveOrderId(null);
+      }
+    };
+
+    subscribeToOrderEvents(
+      activeOrderId,
+      {
+        onSnapshot: handleSnapshot,
+        onStatusUpdate: handleStatusUpdate,
+        onError: (trackingError) => {
+          console.error("Order tracking event error:", trackingError);
+        },
+      },
+      controller.signal,
+    ).catch((trackingError: unknown) => {
+      if (!controller.signal.aborted) {
+        console.error("Order tracking connection failed:", trackingError);
+      }
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [activeOrderId]);
 
   const sendMessage = async (value = input) => {
     const content = value.trim();
@@ -429,6 +453,16 @@ export default function GenieChat() {
                     "failed",
                   ),
                 );
+                break;
+
+              case "order_placed":
+                setActiveOrderId(event.orderId);
+                setOrderSnapshot({
+                  _id: event.orderId,
+                  status: event.status,
+                });
+                setOrderTrackingMessageId(assistantId);
+                setCartKey((key) => key + 1);
                 break;
 
               case "message_complete":
@@ -683,6 +717,15 @@ export default function GenieChat() {
                     <ChatMessage
                       key={message.id}
                       message={message}
+                      orderTracking={
+                        message.id === orderTrackingMessageId && orderSnapshot
+                          ? {
+                              orderId: orderSnapshot._id,
+                              status: orderSnapshot.status,
+                              updatedAt: orderSnapshot.statusUpdatedAt,
+                            } satisfies OrderTracking
+                          : null
+                      }
                     />
                   ))}
 

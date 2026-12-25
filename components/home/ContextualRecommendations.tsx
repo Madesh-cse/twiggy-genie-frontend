@@ -163,7 +163,7 @@ export default function ContextualRecommendations() {
           ))}
         </div>
       </div>
-      <div ref={railRef} className="flex snap-x gap-5 overflow-x-auto pb-4 pt-1">
+      <div ref={railRef} className="flex snap-x gap-5 overflow-x-auto pb-4 pt-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
         {recommendations.map((item, index) => (
           <DishCard key={item.dish.id} item={item} index={index} />
         ))}

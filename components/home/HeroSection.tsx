@@ -1,10 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { PointerEvent } from "react";
-import { MotionConfig, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { ArrowRight, BadgeCheck, Clock3, Heart, MapPin, Search, ShieldCheck, ShoppingBag, Sparkles, Star, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { ArrowRight, Search, ShieldCheck, ShoppingBag, Sparkles, Wallet } from "lucide-react";
 import type { CurrentUser } from "@/services/profile.service";
 
 interface HeroSectionProps {
@@ -14,173 +14,141 @@ interface HeroSectionProps {
 }
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=1400&q=80&auto=format&fit=crop";
+const CRAVINGS = ["biryani", "masala dosa", "noodles", "something sweet"];
 const POPULAR = ["Biryani", "South Indian", "North Indian", "Chinese", "Desserts"];
-const SPRING = { stiffness: 120, damping: 20 };
-const CONTAINER = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } } };
-const ITEM = { hidden: { opacity: 0, y: 28 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6 } } };
-const genieHref = (prompt: string) => `/genie?prompt=${encodeURIComponent(prompt)}`;
+const EASE = [0.22, 1, 0.36, 1] as const;
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2";
 
-function HeroContent({ city, restaurantCount }: { city: string; restaurantCount: number }) {
-  return (
-    <motion.div variants={CONTAINER} initial="hidden" animate="visible">
-      <motion.p variants={ITEM} className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 shadow-sm">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
-        <MapPin size={14} className="text-orange-600" />
-        {restaurantCount} kitchens in {city}
-      </motion.p>
-      <motion.h1 variants={ITEM} className="mt-6 font-display text-5xl font-extrabold leading-[1.08] tracking-tight text-deep-charcoal sm:text-6xl lg:text-[68px]">
-        Your cravings.
-        <span className="block">Your choices.</span>
-        <span className="hero-gradient">One Genie.</span>
-      </motion.h1>
-      <motion.p variants={ITEM} className="mt-5 max-w-lg text-base leading-8 text-stone-600">
-        Discover meals matched to your diet, allergens, location and budget, or tell your AI food companion what you’re craving.
-      </motion.p>
-      <motion.form variants={ITEM} action="/restaurants" className="mt-7 flex max-w-xl items-center gap-2 rounded-2xl border border-orange-200 bg-white p-2 shadow-xl shadow-orange-900/5 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-100">
-        <Search size={20} className="ml-2 shrink-0 text-orange-500" />
-        <input name="search" placeholder="Search restaurants or cuisines" aria-label="Search restaurants or cuisines" className="min-w-0 flex-1 bg-transparent px-2 py-3 text-sm" />
-        <button type="submit" className="rounded-xl bg-tangerine-orange px-5 py-3 text-sm font-bold text-deep-charcoal transition hover:bg-orange-600 active:scale-95">
-          Explore
-        </button>
-      </motion.form>
-      <motion.div variants={ITEM} className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-stone-500">Trending:</span>
-        {POPULAR.map((item) => (
-          <Link key={item} href={`/restaurants?search=${encodeURIComponent(item)}`} className="rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:-translate-y-1 hover:border-orange-400">
-            {item}
-          </Link>
-        ))}
-      </motion.div>
-      <motion.div variants={ITEM} className="mt-7 flex flex-wrap gap-3">
-        <Link href="#restaurants" className="group flex h-12 items-center gap-3 rounded-xl bg-deep-charcoal px-6 text-sm font-bold text-white transition hover:-translate-y-1">
-          Explore restaurants
-          <ArrowRight size={17} className="transition group-hover:translate-x-1" />
-        </Link>
-        <Link href="/genie" className="group flex h-12 items-center gap-3 rounded-xl border border-orange-200 bg-white px-6 text-sm font-bold text-stone-800 transition hover:-translate-y-1 hover:bg-orange-50">
-          <Sparkles size={18} className="text-orange-500 transition duration-500 group-hover:rotate-180" />
-          Meet your Genie
-        </Link>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function FloatingCard({ icon: Icon, title, text, position, delay }: { icon: LucideIcon; title: string; text: string; position: string; delay: number }) {
-  return (
-    <div className={`absolute translate-z-16 ${position}`}>
-      <motion.div animate={{ y: [0, -12, 0] }} transition={{ duration: 5, delay, repeat: Infinity, ease: "easeInOut" }} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-2xl shadow-orange-900/15">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-          <Icon size={20} />
-        </span>
-        <div>
-          <p className="text-xs font-extrabold text-stone-800">{title}</p>
-          <p className="text-[11px] text-stone-500">{text}</p>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
-function HeroVisual({ imageUrl, diet, allergenCount }: { imageUrl: string; diet: string; allergenCount: number }) {
-  const reducedMotion = useReducedMotion();
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [10, -10]), SPRING);
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-12, 12]), SPRING);
-  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || event.pointerType !== "mouse") return;
-    const box = event.currentTarget.getBoundingClientRect();
-    mouseX.set((event.clientX - box.left) / box.width - 0.5);
-    mouseY.set((event.clientY - box.top) / box.height - 0.5);
-  };
-  const reset = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-  };
-  const dietName = diet.charAt(0).toUpperCase() + diet.slice(1);
-  return (
-    <div onPointerMove={handleMove} onPointerLeave={reset} className="relative mx-auto w-full max-w-lg px-3 py-6 perspective-distant">
-      <div className="pointer-events-none absolute inset-10 rounded-full bg-orange-300/40 blur-[90px]" />
-      <motion.div style={{ rotateX, rotateY, transformStyle: "preserve-3d" }} className="relative">
-        <div className="rounded-4xl bg-white p-2.5 shadow-[0_35px_80px_-25px_rgba(139,68,25,0.35)]">
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-orange-100">
-            <Image src={imageUrl} alt="Freshly served Indian food" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
-            <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent" />
-            <p className="absolute bottom-20 left-5 text-2xl font-extrabold text-white">Deliciously yours.</p>
-          </div>
-        </div>
-        <FloatingCard icon={BadgeCheck} title={`${dietName} profile active`} text={`${allergenCount} allergens avoided`} position="-left-4 top-8" delay={0} />
-        <FloatingCard icon={Star} title="Smart food picks" text="Powered by Genie AI" position="-right-4 top-1/3" delay={1} />
-        <FloatingCard icon={Zap} title="Fast discovery" text="Find your next meal" position="-bottom-4 left-6" delay={2} />
-      </motion.div>
-    </div>
-  );
-}
-
-function PromptBar({ budget }: { budget: number }) {
-  const prompts = [
-    { icon: Clock3, text: "Ready in 30 mins" },
-    { icon: Wallet, text: `Dinner under ₹${budget}` },
-    { icon: Heart, text: "Healthy food" },
-  ];
-  return (
-    <motion.div variants={ITEM} initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-14 flex flex-col justify-between gap-4 rounded-3xl border border-orange-100 bg-white p-5 shadow-xl shadow-orange-900/5 lg:flex-row lg:items-center">
-      <div>
-        <p className="flex items-center gap-2 text-sm font-extrabold text-stone-800">
-          <Sparkles size={18} className="text-orange-500" />
-          Not sure what to eat?
-        </p>
-        <p className="mt-1 text-xs text-stone-500">Let Genie build the right meal for you.</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {prompts.map(({ icon: Icon, text }) => (
-          <Link key={text} href={genieHref(text)} className="flex items-center gap-2 rounded-xl bg-orange-50 px-4 py-3 text-xs font-bold text-orange-900 transition hover:-translate-y-1 hover:bg-orange-100">
-            <Icon size={14} />
-            {text}
-            <ArrowRight size={13} />
-          </Link>
-        ))}
-      </div>
-    </motion.div>
-  );
-}
-
-function FeatureGrid({ budget }: { budget: number }) {
-  const features = [
-    { icon: ShieldCheck, title: "Diet and allergen aware", text: "Recommendations respect your food preferences." },
-    { icon: Wallet, title: "Budget first", text: `Smart picks under ₹${budget}.` },
-    { icon: ShoppingBag, title: "Your choice, always", text: "You approve every order before it is placed." },
-  ];
-  return (
-    <motion.ul variants={CONTAINER} initial="hidden" whileInView="visible" viewport={{ once: true }} className="mt-5 grid gap-4 md:grid-cols-3">
-      {features.map(({ icon: Icon, title, text }) => (
-        <motion.li key={title} variants={ITEM} whileHover={{ y: -8 }} className="flex items-start gap-4 rounded-2xl border border-orange-100 bg-white p-5 shadow-sm hover:shadow-xl">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-            <Icon size={22} />
-          </span>
-          <div>
-            <h2 className="text-sm font-extrabold text-stone-800">{title}</h2>
-            <p className="mt-1 text-xs leading-6 text-stone-500">{text}</p>
-          </div>
-        </motion.li>
-      ))}
-    </motion.ul>
-  );
-}
+const rise = (delay: number) => ({
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.7, delay, ease: EASE },
+});
 
 export default function HeroSection({ user, restaurantCount, heroImageUrl = FALLBACK_IMAGE }: HeroSectionProps) {
   const { city, diet, budget, allergens } = user.profile;
+  const reducedMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % CRAVINGS.length), 2600);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion]);
+
+  const prompts = ["Ready in 30 mins", `Dinner under ₹${budget}`, "Healthy food"];
+  const highlights = [
+    { icon: ShieldCheck, title: "Diet aware", text: `Matched to ${diet}`, position: "left-0 top-[14%]" },
+    { icon: Wallet, title: "Within budget", text: `Under ₹${budget}`, position: "right-0 top-[44%]" },
+    { icon: ShoppingBag, title: "Your approval", text: "Before every order", position: "bottom-[18%] left-0" },
+  ];
+  const steps = [
+    { title: "Tell Genie your craving", text: "Type it in your own words, in English, Hindi or Hinglish." },
+    { title: "See dishes that fit", text: `Picks follow your ${diet} diet, allergens and ₹${budget} budget.` },
+    { title: "Review and approve", text: "Check your cart and total. Nothing is ordered until you confirm." },
+  ];
+  const ring = `${restaurantCount} kitchens in ${city} • ${diet} picks • under ₹${budget} • `.toUpperCase();
+
   return (
     <MotionConfig reducedMotion="user">
-      <section className="relative isolate overflow-hidden border-b border-orange-100 bg-warm-cream py-12 lg:py-16">
-        <div className="hero-grid pointer-events-none absolute inset-0 -z-10 opacity-[0.05]" />
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-            <HeroContent city={city} restaurantCount={restaurantCount} />
-            <HeroVisual imageUrl={heroImageUrl} diet={diet} allergenCount={allergens.length} />
+      <section className="relative overflow-hidden border-b border-stone-200 bg-warm-cream">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-20">
+          <div className="min-w-0">
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight text-deep-charcoal sm:text-6xl lg:text-7xl">
+              <span className="sr-only">Craving something? Ask Genie.</span>
+              <motion.span aria-hidden {...rise(0)} className="block">Craving</motion.span>
+              <span aria-hidden className="relative block h-[1.15em] overflow-hidden">
+                <AnimatePresence initial={false}>
+                  <motion.span key={CRAVINGS[index]} initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "-100%" }} transition={{ duration: 0.6, ease: EASE }} className="absolute inset-0 whitespace-nowrap text-[0.85em] text-orange-600 sm:text-[1em]">
+                    {CRAVINGS[index]}?
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </h1>
+            <motion.p {...rise(0.1)} className="mt-4 max-w-md text-base leading-7 text-stone-600">
+              Meals matched to your diet, allergens and budget. Search for yourself, or let Genie choose with you.
+            </motion.p>
+            <motion.form {...rise(0.2)} action="/restaurants" className="mt-7 flex max-w-xl items-center gap-2 rounded-full border border-stone-300 bg-white p-1.5 pl-4 transition focus-within:border-orange-600 focus-within:shadow-[0_0_0_4px_rgba(234,88,12,0.15)]">
+              <Search size={18} className="shrink-0 text-stone-400" />
+              <input type="search" name="search" autoComplete="off" placeholder="Restaurants or cuisines" aria-label="Search restaurants or cuisines" className="h-11 min-w-0 flex-1 border-0! bg-transparent text-base text-deep-charcoal shadow-none! outline-none! ring-0! sm:text-sm" />
+              <button type="submit" className={`h-11 shrink-0 rounded-full bg-deep-charcoal px-5 text-sm font-semibold text-white transition hover:bg-orange-700 ${FOCUS}`}>
+                Search
+              </button>
+            </motion.form>
+            <motion.ul {...rise(0.3)} className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+              {POPULAR.map((item) => (
+                <li key={item}>
+                  <Link href={`/restaurants?search=${encodeURIComponent(item)}`} className={`text-[13px] font-medium text-stone-600 underline decoration-stone-300 underline-offset-4 hover:text-orange-700 hover:decoration-orange-600 ${FOCUS}`}>
+                    {item}
+                  </Link>
+                </li>
+              ))}
+            </motion.ul>
+            <motion.div {...rise(0.35)} className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link href="/genie" className={`group flex h-12 items-center justify-center gap-2 rounded-full bg-orange-600 px-6 text-sm font-semibold text-white hover:bg-orange-700 ${FOCUS}`}>
+                <Sparkles size={16} />
+                Meet your Genie
+                <ArrowRight size={16} className="transition group-hover:translate-x-1" />
+              </Link>
+              <Link href="#restaurants" className={`flex h-12 items-center justify-center rounded-full border border-stone-300 bg-white px-6 text-sm font-semibold text-stone-800 hover:border-stone-900 ${FOCUS}`}>
+                Explore {restaurantCount} restaurants
+              </Link>
+            </motion.div>
+            <motion.div {...rise(0.4)} className="mt-9 border-t border-stone-200 pt-5">
+              <p className="text-sm font-semibold text-stone-900">Ask Genie</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {prompts.map((prompt) => (
+                  <motion.div key={prompt} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }}>
+                    <Link href={`/genie?prompt=${encodeURIComponent(prompt)}`} className={`block rounded-full border border-stone-300 bg-white px-4 py-2 text-[13px] font-medium text-stone-700 hover:border-orange-600 hover:text-orange-700 ${FOCUS}`}>
+                      {prompt}
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
           </div>
-          <PromptBar budget={budget} />
-          <FeatureGrid budget={budget} />
+          <div className="relative mx-auto aspect-square w-full max-w-115">
+            <motion.svg aria-hidden viewBox="0 0 100 100" animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: "linear" }} className="absolute inset-0 h-full w-full">
+              <path id="hero-ring" fill="none" d="M50 4a46 46 0 1 1 0 92a46 46 0 1 1 0-92" />
+              <text className="fill-stone-500 font-semibold" fontSize="3.4">
+                <textPath href="#hero-ring" textLength="286">{ring}</textPath>
+              </text>
+            </motion.svg>
+            <motion.div initial={{ scale: 0.7, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ duration: 1.1, ease: EASE }} className="absolute inset-[10%] overflow-hidden rounded-full border-8 border-white bg-stone-100 shadow-[0_30px_60px_-20px_rgba(68,35,10,0.35)]">
+              <motion.div whileHover={{ scale: 1.08, rotate: 6 }} transition={{ duration: 0.8, ease: EASE }} className="relative h-full w-full">
+                <Image src={heroImageUrl} alt="Freshly served food" fill priority sizes="(max-width: 1024px) 90vw, 40vw" className="object-cover" />
+              </motion.div>
+            </motion.div>
+            {highlights.map(({ icon: Icon, title, text, position }, order) => (
+              <motion.div key={title} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, delay: 0.9 + order * 0.2, ease: EASE }} className={`absolute ${position}`}>
+                <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, delay: order * 0.8, repeat: Infinity, ease: "easeInOut" }} className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white p-2 pr-3 shadow-lg sm:p-3">
+                  <Icon size={18} className="shrink-0 text-orange-600" />
+                  <div>
+                    <p className="text-xs font-semibold text-stone-900">{title}</p>
+                    <p className="text-[11px] capitalize text-stone-500">{text}</p>
+                  </div>
+                </motion.div>
+              </motion.div>
+            ))}
+            <motion.p {...rise(0.8)} className="absolute bottom-[6%] left-1/2 w-max max-w-full -translate-x-1/2 rounded-full bg-deep-charcoal px-4 py-2 text-xs font-medium capitalize text-white">
+              {diet} diet • {allergens.length} allergens filtered
+            </motion.p>
+          </div>
+        </div>
+        <div className="border-t border-stone-200 bg-white">
+          <div className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-deep-charcoal">How Genie works</h2>
+            <ol className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {steps.map((step, order) => (
+                <motion.li key={step.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: order * 0.15, ease: EASE }} className="relative border-t-2 border-stone-200 pt-4">
+                  <motion.span aria-hidden initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.3 + order * 0.4, ease: EASE }} className="absolute inset-x-0 -top-0.5 h-0.5 origin-left bg-orange-600" />
+                  <p className="text-sm font-bold text-orange-700">{order + 1}</p>
+                  <h3 className="mt-1 text-base font-semibold text-stone-900">{step.title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-stone-600">{step.text}</p>
+                </motion.li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
     </MotionConfig>

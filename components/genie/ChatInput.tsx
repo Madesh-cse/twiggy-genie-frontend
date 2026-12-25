@@ -1,14 +1,7 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowUp,
-  Loader2,
-  Mic,
-  MicOff,
-  Volume2,
-} from "lucide-react";
+import { ArrowUp, Loader2, Mic, Plus, Square } from "lucide-react";
 
 interface ChatInputProps {
   value: string;
@@ -17,261 +10,197 @@ interface ChatInputProps {
   loading?: boolean;
 }
 
-interface SpeechRecognitionResult {
+interface SpeechResult {
   isFinal: boolean;
   0: { transcript: string };
 }
 
-interface SpeechRecognitionEvent {
-  resultIndex: number;
-  results: ArrayLike<SpeechRecognitionResult>;
-}
-
-interface SpeechRecognitionErrorEvent {
-  error: string;
-}
-
-interface SpeechRecognitionInstance {
+interface Recognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((event: SpeechRecognitionEvent) => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<SpeechResult> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
 }
 
-interface SpeechRecognitionConstructor {
-  new (): SpeechRecognitionInstance;
-}
-
 type SpeechWindow = Window & {
-  SpeechRecognition?: SpeechRecognitionConstructor;
-  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  SpeechRecognition?: new () => Recognition;
+  webkitSpeechRecognition?: new () => Recognition;
 };
 
-export default function ChatInput({
-  value,
-  onChange,
-  onSend,
-  loading = false,
-}: ChatInputProps) {
+type Language = "en-IN" | "hi-IN";
+
+const QUICK_PROMPTS = ["Veg dinner under ₹400", "Jain-friendly options", "Top-rated biryani", "Dishes without peanuts"];
+const LANGUAGES: { code: Language; label: string }[] = [
+  { code: "en-IN", label: "EN" },
+  { code: "hi-IN", label: "हिं" },
+];
+const VOICE_ERRORS: Record<string, string> = {
+  "not-allowed": "Microphone permission denied. Allow access in your browser.",
+  "no-speech": "No speech detected. Please try again.",
+};
+
+export default function ChatInput({ value, onChange, onSend, loading = false }: ChatInputProps) {
   const [isListening, setIsListening] = useState(false);
-  const [interimTranscript, setInterimTranscript] = useState("");
+  const [interim, setInterim] = useState("");
   const [voiceError, setVoiceError] = useState("");
-  const [language, setLanguage] = useState<"hi-IN" | "en-IN">("hi-IN");
-
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const [language, setLanguage] = useState<Language>("en-IN");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const recognitionRef = useRef<Recognition | null>(null);
   const valueRef = useRef(value);
-
   const canSend = value.trim().length > 0 && !loading;
 
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
 
-  useEffect(() => {
-    return () => {
-      recognitionRef.current?.abort();
-    };
-  }, []);
+  useEffect(() => () => recognitionRef.current?.abort(), []);
 
-  const handleChange = (nextValue: string) => {
-    valueRef.current = nextValue;
-    onChange(nextValue);
+  const change = (next: string) => {
+    valueRef.current = next;
+    onChange(next);
+  };
+
+  const endListening = () => {
+    setIsListening(false);
+    setInterim("");
+    recognitionRef.current = null;
   };
 
   const send = () => {
-    if (canSend) {
-      recognitionRef.current?.stop();
-      onSend();
+    if (!canSend) return;
+    if (recognitionRef.current) {
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.abort();
+      endListening();
     }
+    onSend();
   };
 
-  const toggleVoiceInput = () => {
+  const toggleVoice = () => {
     if (isListening) {
       recognitionRef.current?.stop();
       return;
     }
-
     const speechWindow = window as SpeechWindow;
-    const SpeechRecognition =
-      speechWindow.SpeechRecognition ||
-      speechWindow.webkitSpeechRecognition;
-
+    const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setVoiceError(
-        "Voice input is not supported. Please use Google Chrome or Microsoft Edge.",
-      );
+      setVoiceError("Voice input is not supported here. Try Chrome or Edge.");
       return;
     }
-
     setVoiceError("");
-    setInterimTranscript("");
-
     const recognition = new SpeechRecognition();
-
     recognition.lang = language;
     recognition.continuous = true;
     recognition.interimResults = true;
-
     recognition.onresult = (event) => {
-      let finalTranscript = "";
-      let interim = "";
-
+      let final = "";
+      let pending = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-
-        if (event.results[i].isFinal) {
-          finalTranscript += transcript;
-        } else {
-          interim += transcript;
-        }
+        if (event.results[i].isFinal) final += event.results[i][0].transcript;
+        else pending += event.results[i][0].transcript;
       }
-
-      if (finalTranscript.trim()) {
-        const updatedValue = [
-          valueRef.current.trim(),
-          finalTranscript.trim(),
-        ]
-          .filter(Boolean)
-          .join(" ");
-
-        handleChange(updatedValue);
-      }
-
-      setInterimTranscript(interim);
+      if (final.trim()) change([valueRef.current.trim(), final.trim()].filter(Boolean).join(" ").slice(0, 500));
+      setInterim(pending);
     };
-
     recognition.onerror = (event) => {
-      if (event.error === "not-allowed") {
-        setVoiceError(
-          "Microphone permission denied. Allow microphone access in your browser.",
-        );
-      } else if (event.error === "no-speech") {
-        setVoiceError("No speech detected. Please try speaking again.");
-      } else if (event.error !== "aborted") {
-        setVoiceError("Voice recognition failed. Please try again.");
-      }
-
-      setIsListening(false);
-      setInterimTranscript("");
-      recognitionRef.current = null;
+      if (event.error !== "aborted") setVoiceError(VOICE_ERRORS[event.error] ?? "Voice recognition failed. Please try again.");
+      endListening();
     };
-
-    recognition.onend = () => {
-      setIsListening(false);
-      setInterimTranscript("");
-      recognitionRef.current = null;
-    };
-
+    recognition.onend = endListening;
     try {
       recognitionRef.current = recognition;
       recognition.start();
       setIsListening(true);
     } catch {
-      recognitionRef.current = null;
-      setIsListening(false);
-      setVoiceError("Unable to start the microphone. Please try again.");
+      endListening();
+      setVoiceError("Unable to start the microphone.");
     }
   };
 
   return (
-    <div className="shrink-0 border-t border-stone-200 bg-white px-4 py-2.5 sm:px-6">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          send();
-        }}
-        className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-stone-300 bg-white py-1.5 pl-3 pr-1.5 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-100"
-      >
-        <textarea
-          value={value}
-          onChange={(event) => handleChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              send();
-            }
+    <div className="shrink-0 bg-stone-50 px-4 pb-2 pt-1 sm:px-6">
+      <div className="relative mx-auto max-w-3xl">
+        {menuOpen && (
+          <div className="absolute bottom-full left-0 z-20 mb-2 w-64 rounded-2xl border border-stone-200 bg-white p-2 shadow-xl">
+            <p className="px-3 py-1.5 text-xs font-bold text-stone-500">Quick requests</p>
+            {QUICK_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => {
+                  change(prompt);
+                  setMenuOpen(false);
+                }}
+                className="block w-full rounded-xl px-3 py-2 text-left text-sm text-stone-700 hover:bg-orange-50"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            send();
           }}
-          rows={1}
-          maxLength={500}
-          placeholder="Tell Genie what you want to eat..."
-          aria-label="Message Genie"
-          className="field-sizing-content max-h-24 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-sm leading-6 text-deep-charcoal outline-none placeholder:text-stone-500"
-        />
-
-        <button
-          type="button"
-          onClick={() =>
-            setLanguage((current) =>
-              current === "hi-IN" ? "en-IN" : "hi-IN",
-            )
-          }
-          disabled={isListening || loading}
-          title="Change voice recognition language"
-          className="h-9 shrink-0 rounded-xl bg-stone-100 px-2 text-[10px] font-bold text-stone-600 hover:bg-orange-100 hover:text-orange-700 disabled:opacity-50"
+          className={`rounded-3xl border bg-white px-3 pb-2 pt-2.5 shadow-lg shadow-stone-900/5 transition focus-within:shadow-xl ${isListening ? "border-red-400 ring-4 ring-red-50" : "border-stone-300 focus-within:border-orange-400"}`}
         >
-          {language === "hi-IN" ? "HI" : "EN"}
-        </button>
-
-        <button
-          type="button"
-          onClick={toggleVoiceInput}
-          disabled={loading}
-          aria-label={isListening ? "Stop voice input" : "Start voice input"}
-          title={isListening ? "Stop listening" : "Speak to Genie"}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
-            isListening
-              ? "animate-pulse bg-red-100 text-red-600"
-              : "bg-stone-100 text-stone-600 hover:bg-orange-100 hover:text-orange-600"
-          } disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          {isListening ? <MicOff size={17} /> : <Mic size={17} />}
-        </button>
-
-        <button
-          type="submit"
-          disabled={!canSend}
-          aria-label="Send message"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tangerine-orange text-deep-charcoal hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
-        >
-          {loading ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <ArrowUp size={17} />
-          )}
-        </button>
-      </form>
-
-      {isListening && (
-        <div className="mx-auto mt-2 flex max-w-3xl items-center gap-2 text-xs font-medium text-orange-600">
-          <Volume2 size={14} className="animate-pulse" />
-          Listening in {language === "hi-IN" ? "Hindi / Hinglish" : "English"}...
-        </div>
-      )}
-
-      {interimTranscript && (
-        <p className="mx-auto mt-1 max-w-3xl text-xs text-stone-500">
-          Hearing: {interimTranscript}
-        </p>
-      )}
-
-      {voiceError && (
-        <p role="alert" className="mx-auto mt-2 max-w-3xl text-xs text-red-600">
-          {voiceError}
-        </p>
-      )}
-
-      <p className="mt-1.5 text-center text-[11px] text-stone-500">
-        Genie always asks for your confirmation before placing an order.
-      </p>
+          <textarea
+            value={value}
+            onChange={(event) => change(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                send();
+              }
+              if (event.key === "Escape") setMenuOpen(false);
+            }}
+            rows={1}
+            maxLength={500}
+            placeholder={isListening ? "Listening..." : "How can Genie help you eat today?"}
+            aria-label="Message Genie"
+            className="field-sizing-content block max-h-32 w-full resize-none border-0 bg-transparent px-2 text-[15px] leading-6 text-deep-charcoal outline-none placeholder:text-stone-400"
+          />
+          {interim && <p className="px-2 text-sm italic text-stone-400">{interim}</p>}
+          <div className="mt-2 flex items-center gap-2">
+            <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Quick requests" className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100">
+              <Plus size={16} className={`transition ${menuOpen ? "rotate-45" : ""}`} />
+            </button>
+            <div role="group" aria-label="Voice language" className="flex rounded-lg bg-stone-100 p-0.5">
+              {LANGUAGES.map((item) => (
+                <button key={item.code} type="button" onClick={() => setLanguage(item.code)} disabled={isListening} aria-pressed={language === item.code} className={`rounded-md px-2.5 py-1 text-xs font-bold ${language === item.code ? "bg-white text-deep-charcoal shadow-sm" : "text-stone-500"}`}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {isListening && (
+              <span role="status" aria-label="Listening" className="flex items-center gap-0.5">
+                {[0, 1, 2, 3, 4].map((bar) => (
+                  <span key={bar} style={{ animationDelay: `${bar * 0.12}s` }} className="h-4 w-0.5 animate-bounce rounded-full bg-red-500" />
+                ))}
+              </span>
+            )}
+            <div className="ml-auto flex items-center gap-2">
+              {value.length > 400 && <span className="text-xs text-stone-500">{value.length}/500</span>}
+              <button type="button" onClick={toggleVoice} disabled={loading} aria-label={isListening ? "Stop voice input" : "Start voice input"} className={`flex h-9 w-9 items-center justify-center rounded-xl disabled:opacity-50 ${isListening ? "bg-red-600 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
+                {isListening ? <Square size={13} className="fill-current" /> : <Mic size={18} />}
+              </button>
+              <button type="submit" disabled={!canSend} aria-label="Send message" className="flex h-9 w-9 items-center justify-center rounded-xl bg-tangerine-orange text-deep-charcoal hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400">
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <ArrowUp size={18} />}
+              </button>
+            </div>
+          </div>
+        </form>
+        {voiceError && (
+          <p role="alert" className="mt-1.5 text-center text-xs text-red-600">{voiceError}</p>
+        )}
+        <p className="mt-1.5 text-center text-[11px] text-stone-500">Genie asks for your confirmation before placing an order.</p>
+      </div>
     </div>
   );
 }

@@ -108,6 +108,7 @@ export default function HomePage() {
           selectedCuisine={selectedCuisine}
           onSelectCuisine={setSelectedCuisine}
         />
+        <ContextualRecommendations />
         <RestaurantSection
           restaurants={filteredRestaurants}
           loading={false}
@@ -116,7 +117,6 @@ export default function HomePage() {
           restaurants={restaurants}
           profile={user.profile}
         />
-        <ContextualRecommendations />
         <PersonalizedDishes
           restaurants={restaurants}
           profile={user.profile}

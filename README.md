@@ -6,6 +6,23 @@ Twiggy Genie is a modern AI-powered food ordering application that allows users 
 
 The frontend provides a premium, responsive conversational experience integrated with the Genie AI service and Commerce API.
 
+## 🚀 Live Application
+
+**Live Demo:** [Twiggy Genie](https://twiggy-genie-frontend-ashy.vercel.app/)
+
+### Production Services
+
+| Service | Live URL |
+|---|---|
+| Frontend | [Vercel Application](https://twiggy-genie-frontend-ashy.vercel.app/) |
+| Commerce API | [Commerce API](https://twiggy-commerce-api-eb9q.onrender.com) |
+| MCP Server | [MCP Server](https://twiggy-mcp-server-xqxu.onrender.com) |
+| MCP Endpoint | [Streamable HTTP](https://twiggy-mcp-server-xqxu.onrender.com/mcp) |
+| Genie AI | [Genie AI Service](https://twiggy-genie-ai-wtbi.onrender.com) |
+| Evaluation API | [Generate Evaluation Token](https://twiggy-commerce-api-eb9q.onrender.com/api/eval/token) |
+
+---
+
 ---
 
 ## 📌 Table of Contents

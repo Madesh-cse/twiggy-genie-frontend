@@ -78,10 +78,10 @@ export default function PersonalizedDishes({ restaurants, profile }: Personalize
   };
 
   const addButton = (dish: PersonalizedDish) => {
-    const isAdding = addingId === dish._id;
-    const isAdded = addedIds.includes(dish._id);
+    const isAdding = addingId === dish.id;
+    const isAdded = addedIds.includes(dish.id);
     return (
-      <button type="button" onClick={() => void handleAdd(dish._id)} disabled={addingId !== null || isAdded} aria-label={`${isAdded ? "Added" : "Add"} ${dish.name}`} className="flex h-10 min-w-20 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-[13px] font-semibold text-orange-700 transition-colors hover:border-orange-600 hover:bg-orange-50 disabled:opacity-60">
+      <button type="button" onClick={() => void handleAdd(dish.id)} disabled={addingId !== null || isAdded} aria-label={`${isAdded ? "Added" : "Add"} ${dish.name}`} className="flex h-10 min-w-20 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-[13px] font-semibold text-orange-700 transition-colors hover:border-orange-600 hover:bg-orange-50 disabled:opacity-60">
         {isAdding ? <Loader2 size={14} className="animate-spin" /> : isAdded ? <Check size={14} /> : <Plus size={14} />}
         {isAdded ? "Added" : "Add"}
       </button>
@@ -147,7 +147,7 @@ export default function PersonalizedDishes({ restaurants, profile }: Personalize
           {rest.length > 0 && (
             <ul className="grid min-w-0 grid-cols-1 content-start gap-3">
               {rest.map((dish) => (
-                <li key={dish._id} className="flex min-w-0 gap-3 rounded-2xl border border-stone-200 bg-white p-3 sm:gap-4">
+                <li key={dish.id} className="flex min-w-0 gap-3 rounded-2xl border border-stone-200 bg-white p-3 sm:gap-4">
                   <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-32 sm:w-32">
                     {dish.imageUrl && <Image src={dish.imageUrl} alt={dish.name} fill sizes="(max-width: 640px) 96px, 128px" className="object-cover" />}
                   </div>

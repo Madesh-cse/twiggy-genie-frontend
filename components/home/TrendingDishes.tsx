@@ -122,11 +122,11 @@ export default function TrendingDishes({ restaurants, profile }: TrendingDishesP
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {visible.map((dish, index) => {
-            const isAdding = addingId === dish._id;
-            const isAdded = addedIds.includes(dish._id);
+            const isAdding = addingId === dish.id;
+            const isAdded = addedIds.includes(dish.id);
             const diet = DIETS[dish.vegType] ?? DIETS.veg;
             return (
-              <article key={dish._id} className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition hover:-translate-y-1 hover:shadow-xl">
+              <article key={dish.id} className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition hover:-translate-y-1 hover:shadow-xl">
                 <div className="relative aspect-4/3 overflow-hidden bg-stone-100">
                   {dish.imageUrl && <Image src={dish.imageUrl} alt={dish.name} fill sizes="(max-width: 640px) 100vw, 25vw" className="object-cover transition duration-700 group-hover:scale-110" />}
                   <span className="absolute left-3 top-3 rounded-full bg-deep-charcoal px-3 py-1 text-xs font-bold text-white">#{index + 1}</span>
@@ -149,7 +149,7 @@ export default function TrendingDishes({ restaurants, profile }: TrendingDishesP
                 </div>
                 <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3">
                   <span className="font-display text-xl font-extrabold text-deep-charcoal">₹{dish.price}</span>
-                  <button type="button" onClick={() => void handleAdd(dish._id)} disabled={addingId !== null || isAdded} className="flex items-center gap-1.5 rounded-xl bg-tangerine-orange px-4 py-2.5 text-xs font-bold text-deep-charcoal hover:bg-orange-600 disabled:opacity-70">
+                  <button type="button" onClick={() => void handleAdd(dish.id)} disabled={addingId !== null || isAdded} className="flex items-center gap-1.5 rounded-xl bg-tangerine-orange px-4 py-2.5 text-xs font-bold text-deep-charcoal hover:bg-orange-600 disabled:opacity-70">
                     {isAdding ? <Loader2 size={14} className="animate-spin" /> : isAdded ? <Check size={14} /> : <Plus size={14} />}
                     {isAdding ? "Adding" : isAdded ? "Added" : "Add"}
                   </button>

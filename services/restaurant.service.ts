@@ -1,17 +1,13 @@
+
 import api from "@/lib/api";
 
 export interface Restaurant {
-  _id: string;
-  externalId: string;
+  id: string;
   name: string;
+  imageUrl?: string;
   city: string;
   cuisine: string;
-  description: string;
-  imageUrl: string;
-  lat: number;
-  lng: number;
   rating: number;
-  openHours: string;
   isOpen: boolean;
   priceBand: number;
 }
@@ -33,7 +29,7 @@ export interface RestaurantSearchParams {
   maxPrice?: number;
   page?: number;
   limit?: number;
-  sortBy?: "rating" | "priceBand" | "name";
+  sortBy?: "rating" | "price" | "name";
   sortOrder?: "asc" | "desc";
 }
 
@@ -49,10 +45,12 @@ export interface RestaurantSearchResult {
   pagination: RestaurantPagination;
 }
 
-export const searchRestaurants = async (params: RestaurantSearchParams): Promise<RestaurantSearchResult> => {
-  const { data } = await api.get<RestaurantApiResponse>("/api/v1/restaurants",
+export const searchRestaurants = async ( params: RestaurantSearchParams): Promise<RestaurantSearchResult> => {
+  const { data } = await api.get<RestaurantApiResponse>(
+    "/api/v1/restaurants",
     { params }
   );
+
   return {
     restaurants: data.data,
     pagination: data.pagination,

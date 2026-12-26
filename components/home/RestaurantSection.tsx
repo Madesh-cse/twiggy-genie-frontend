@@ -41,7 +41,7 @@ function RestaurantCard({
 }) {
   return (
     <Link
-      href={`/restaurants/${restaurant.externalId}`}
+      href={`/restaurants/${restaurant.id}`}
       className={`hero-rise group relative flex overflow-hidden rounded-3xl bg-stone-800 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-2xl ${
         spotlight ? "min-h-96 sm:col-span-2 lg:row-span-2" : "min-h-64"
       }`}
@@ -87,10 +87,6 @@ function RestaurantCard({
           {PRICE_LABELS[restaurant.priceBand] ?? "Price unavailable"}
         </p>
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/20 pt-3 text-xs">
-          <span className="flex items-center gap-1.5 text-stone-300">
-            <Clock size={13} />
-            {restaurant.openHours}
-          </span>
           <span className="flex items-center gap-1.5 font-bold text-orange-300">
             View menu
             <ArrowRight
@@ -174,7 +170,7 @@ export default function RestaurantSection({
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((restaurant, index) => (
             <RestaurantCard
-              key={restaurant._id}
+              key={restaurant.id}
               restaurant={restaurant}
               spotlight={index === 0}
             />

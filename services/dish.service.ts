@@ -4,7 +4,7 @@ import type { Restaurant } from "@/services/restaurant.service";
 import type { UserProfile } from "@/services/profile.service";
 
 export interface Dish {
-  _id: string;
+  id: string;
   externalId: string;
   restaurantId: string;
   name: string;
@@ -80,7 +80,7 @@ const fetchRestaurantDishes = async (
   const excludedAllergens = normalizeAllergens(profile.allergens);
 
   const { data } = await api.get<MenuApiResponse>(
-    `/api/v1/restaurants/${restaurant.externalId}/menu`,
+    `/api/v1/restaurants/${restaurant.id}/menu`,
     {
       params: {
         limit,

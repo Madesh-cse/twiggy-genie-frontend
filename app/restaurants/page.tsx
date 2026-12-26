@@ -75,7 +75,7 @@ function RestaurantCard({
 }) {
   return (
     <Link
-      href={`/restaurants/${restaurant.externalId}`}
+      href={`/restaurants/${restaurant.id}`}
       className={`group relative flex overflow-hidden rounded-[1.6rem] border border-stone-200/80 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:shadow-[0_20px_50px_-20px_rgba(28,25,23,0.2)] ${
         isList ? "flex-col sm:flex-row" : "flex-col"
       }`}
@@ -147,12 +147,6 @@ function RestaurantCard({
             {PRICE_LABELS[restaurant.priceBand] ?? "Price unavailable"}
           </span>
         </div>
-
-        <div className="mt-4 flex items-center gap-2 text-xs text-stone-500">
-          <Clock size={14} className="shrink-0 text-orange-600" />
-          <span>{restaurant.openHours}</span>
-        </div>
-
         <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
           <span className="text-xs font-bold text-stone-900">
             Explore restaurant
@@ -649,7 +643,7 @@ function RestaurantsContent() {
             >
               {visible.map((restaurant) => (
                 <RestaurantCard
-                  key={restaurant._id}
+                  key={restaurant.id}
                   restaurant={restaurant}
                   isList={isList}
                 />

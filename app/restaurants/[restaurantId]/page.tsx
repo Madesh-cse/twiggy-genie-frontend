@@ -246,7 +246,7 @@ function MenuContent() {
       });
 
       const selected = result.restaurants.find(
-        (item) => item.externalId === restaurantId
+        (item) => item.id === restaurantId
       );
 
       if (!selected) {
@@ -460,12 +460,6 @@ function MenuContent() {
                   <Star size={13} className="fill-amber-400 text-amber-500" />
                   {restaurant.rating.toFixed(1)}
                 </span>
-
-                <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-bold text-stone-900">
-                  <Clock3 size={13} />
-                  {restaurant.openHours}
-                </span>
-
                 <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-bold text-stone-900">
                   <MapPin size={13} />
                   {restaurant.city}
@@ -660,18 +654,18 @@ function MenuContent() {
           ) : (
             <div className="mt-6 space-y-4">
               {visible.map((dish) => {
-                const quantity = quantityOf(dish._id);
+                const quantity = quantityOf(dish.id);
                 const canAfford = dish.price <= budget;
 
                 return (
                   <DishCard
-                    key={dish._id}
+                    key={dish.id}
                     dish={dish}
                     quantity={quantity}
-                    adding={addingId === dish._id}
+                    adding={addingId === dish.id}
                     canAfford={canAfford}
                     restaurantOpen={restaurant.isOpen}
-                    onAdd={() => void addItem(dish._id, false)}
+                    onAdd={() => void addItem(dish.id, false)}
                   />
                 );
               })}

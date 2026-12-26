@@ -717,7 +717,7 @@ export default function GenieChat() {
                     <ChatMessage
                       key={message.id}
                       message={message}
-                      orderTracking={
+                      orderTracking={ 
                         message.id === orderTrackingMessageId && orderSnapshot
                           ? {
                               orderId: orderSnapshot._id,
@@ -752,7 +752,7 @@ export default function GenieChat() {
           <ChatInput
             value={input}
             onChange={setInput}
-            onSend={() => void sendMessage()}
+            onSend={(message) => void sendMessage(message)}
             loading={isBusy}
           />
         </section>

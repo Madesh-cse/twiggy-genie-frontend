@@ -103,7 +103,7 @@ export default function AllDishesPage() {
       });
       const menuResults = await Promise.allSettled(
         result.restaurants.map(async (restaurant) => {
-          const response = await api.get<MenuResponse>(`/api/v1/restaurants/${restaurant.externalId}/menu`, {
+          const response = await api.get<MenuResponse>(`/api/v1/restaurants/${restaurant.id}/menu`, {
             params: { page: 1, limit: 50, sortBy: "rating", sortOrder: "desc" },
           });
           return response.data.data.dishes.map((dish) => ({
@@ -377,12 +377,12 @@ export default function AllDishesPage() {
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {paginatedDishes.map((dish) => {
-                const isAdding = addingId === dish._id;
-                const isAdded = addedIds.includes(dish._id);
+                const isAdding = addingId === dish.id;
+                const isAdded = addedIds.includes(dish.id);
                 const mark = DIET_OPTIONS.find((option) => option.value === dish.vegType) ?? DIET_OPTIONS[0];
                 return (
                   <article
-                    key={dish._id}
+                    key={dish.id}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:shadow-lg"
                   >
                     <div className="relative aspect-4/3 overflow-hidden bg-stone-100">
@@ -418,7 +418,7 @@ export default function AllDishesPage() {
                       <span className="text-lg font-extrabold text-deep-charcoal">₹{dish.price}</span>
                       <button
                         type="button"
-                        onClick={() => void handleAdd(dish._id)}
+                        onClick={() => void handleAdd(dish.id)}
                         disabled={isAdding || isAdded}
                         className="flex items-center gap-1.5 rounded-lg bg-tangerine-orange px-4 py-2 text-xs font-bold text-deep-charcoal transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-70"
                       >

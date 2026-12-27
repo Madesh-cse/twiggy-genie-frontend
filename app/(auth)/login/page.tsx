@@ -240,7 +240,7 @@ export default function LoginPage() {
 
       <section className="relative hidden min-h-screen overflow-hidden bg-deep-charcoal lg:col-span-6 lg:block">
         <Image
-          src="/image/register.png"
+          src="https://lh3.googleusercontent.com/aida/ALJJyrANg5LBiATDKL4ZEQygRRRP8a3udBtyJutkGNq634E6_RTQTH8Tqm7Rl8t70NcDSSA1Fqt02cphX9Uu1v-19zeys-ncdFWGzU6JKyjQRSzybVBxWp7q5CAeQ-8iFYcLPUdJiNUuvzof-RlXBA6LfzA3cX-q2_j02QlSgOp4s8W-yDsUcx-Iw0G_bu2qL82qexry2PuluC6z-mDSPB137YW0Jx9oRhAhpSOLC-PCNRPG2bZFACAseCMQokUgt5IIpA"
           alt="Artisanal Indian food feast with biryani and traditional dishes"
           fill
           loading="eager"

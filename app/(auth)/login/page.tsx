@@ -239,15 +239,14 @@ export default function LoginPage() {
       </section>
 
       <section className="relative hidden min-h-screen overflow-hidden bg-deep-charcoal lg:col-span-6 lg:block">
-       <Image
-        src="https://lh3.googleusercontent.com/aida/ALJJyrANg5LBiATDKL4ZEQygRRRP8a3udBtyJutkGNq634E6_RTQTH8Tqm7Rl8t70NcDSSA1Fqt02cphX9Uu1v-19zeys-ncdFWzU6JKyjQRSzybVBxWp7q5CAeQ-8iFYcLPUdJiNUuvzof-RlXBA6LfzA3cX-q2_j02QlSgOp4s8W-yDsUcx-Iw0G_bu2qL82qexry2PuluC6z-mDSPB137YW0Jx9oRhAhpSOLC-PCNRPG2bZFACAseCMQokUgt5IIpA"
-        alt="Artisanal Indian food feast with biryani and traditional dishes"
-        fill
-        unoptimized
-        loading="eager"
-        sizes="(min-width: 1024px) 50vw, 0px"
-        className="object-cover object-center"
-      />
+        <Image
+          src="/image/register.png"
+          alt="Artisanal Indian food feast with biryani and traditional dishes"
+          fill
+          loading="eager"
+          sizes="(min-width: 1024px) 50vw, 0px"
+          className="object-cover object-center"
+        />
 
         <div className="absolute inset-0 bg-linear-to-t from-black via-black/40 to-transparent" />
 

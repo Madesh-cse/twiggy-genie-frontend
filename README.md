@@ -8,7 +8,7 @@ The frontend provides a premium, responsive conversational experience integrated
 
 ## Live Application
 
-**Live Demo:** [Twiggy Genie](https://twiggy-genie-frontend-ashy.vercel.app/register)
+**Live Demo:** [Twiggy Genie](https://twiggy-genie-frontend-alpha.vercel.app/register)
 
 ### Production Services
 

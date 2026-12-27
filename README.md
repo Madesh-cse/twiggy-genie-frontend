@@ -14,7 +14,7 @@ The frontend provides a premium, responsive conversational experience integrated
 
 | Service | Live URL |
 |---|---|
-| Frontend | [Vercel Application](https://twiggy-genie-frontend-ashy.vercel.app/) |
+| Frontend | [Vercel Application](https://twiggy-genie-frontend-alpha.vercel.app/register) |
 | Commerce API | [Commerce API](https://twiggy-commerce-api-eb9q.onrender.com) |
 | MCP Server | [MCP Server](https://twiggy-mcp-server-xqxu.onrender.com) |
 | MCP Endpoint | [Streamable HTTP](https://twiggy-mcp-server-xqxu.onrender.com/mcp) |

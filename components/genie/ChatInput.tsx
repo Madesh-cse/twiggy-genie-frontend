@@ -57,12 +57,7 @@ const VOICE_ERRORS: Record<string, string> = {
 
 const SILENCE_DELAY = 1500;
 
-export default function ChatInput({
-  value,
-  onChange,
-  onSend,
-  loading = false,
-}: ChatInputProps) {
+export default function ChatInput({ value, onChange, onSend, loading = false,}: ChatInputProps) {
   const [isListening, setIsListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [voiceError, setVoiceError] = useState("");
@@ -80,9 +75,12 @@ export default function ChatInput({
     valueRef.current = value;
   }, [value]);
 
-  useEffect(() => {
-    loadingRef.current = loading;
-  }, [loading]);
+useEffect(() => {
+  loadingRef.current = loading;
+  if (!loading) {
+    sentRef.current = false;
+  }
+}, [loading]);
 
   const canSend = value.trim().length > 0 && !loading;
 
